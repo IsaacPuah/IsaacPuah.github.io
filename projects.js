@@ -1,5 +1,154 @@
 var PROJECTS = [
   {
+    title: "RISC-V CPU, RTL to Layout",
+    titleItalic: "— EECS 151 ASIC",
+    when: "EECS 151 · Fall 2026",
+    yap: "0.26 ns of slack. plenty.",
+    desc: "A pipelined RV32I processor with its own instruction and data caches, built with a partner in SystemVerilog and taken through the full ASIC flow to a placed-and-routed chip in SkyWater 130 nm. It runs at 50 MHz, averages 11.3 mW across 12 benchmarks, and passes every ISA and benchmark test in RTL, post-synthesis and post-place-and-route simulation.",
+    tags: ["SystemVerilog", "RV32I", "Cadence Genus", "Innovus", "Pegasus", "Synopsys VCS", "Hammer", "Sky130"],
+    link: "",
+    figures: [
+      {
+        src: "images/asic_datapath.webp",
+        full: "images/asic_datapath_full.webp",
+        alt: "Five-stage RV32I datapath with forwarding, hazard and branch-redirect paths",
+        caption: "The 5-stage datapath I drew to match the RTL: forwarding paths in green, PC redirects in purple, hazard control in red. Click for full size."
+      },
+      {
+        src: "images/asic_layout.webp",
+        alt: "Placed and routed chip in Cadence Innovus, with the ten cache SRAM macros in the centre",
+        caption: "The routed chip in Innovus. The two rows of blocks are the cache SRAMs; the grey cloud beside them is the core's standard cells.",
+        side: true
+      }
+    ],
+    table: {
+      caption: "Each design at the same 20 ns clock. Cycles and power are geometric means over the 12 benchmarks; a higher figure of merit is better.",
+      head: ["Design", "Cycles", "Power (mW)", "FOM"],
+      rows: [
+        ["5-stage, as submitted", "139,986", "11.32", "12.36"],
+        ["+ 2-line D-cache buffer", "138,169", "14.24", "11.45"],
+        ["4-stage, memory access in decode", "131,137", "11.35", "13.19"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Pipeline",
+        body: "A classic IF, ID, EX, MEM, WB pipeline. The SRAMs are synchronous, so each cache doubles as a pipeline register: the address goes in one cycle and the data comes out the next. A forwarding unit feeds the ALU from MEM and WB, and the register file writes through so WB and ID can share a cycle. The hazard unit inserts one bubble for a load followed by its use, flushes two instructions on a taken branch, and freezes every stage while a cache misses."
+      },
+      {
+        heading: "The cache",
+        body: "I built one cache module that serves as both the instruction and data cache: 4 KB, direct-mapped, write-back and write-allocate, 64 lines of 16 words. Four 256×32 SRAMs hold the data, each storing one word of every 128-bit row, so a single memory beat fills a whole row in one cycle. A fifth SRAM holds the valid bit, dirty bit and tag. A 6-state FSM gives 1-cycle load hits, 2-cycle store hits, 7-cycle clean misses and 15-cycle dirty misses, and the testbench reached 100% functional coverage. Against an ideal single-cycle memory it costs 1.18× in geometric-mean cycles."
+      },
+      {
+        heading: "Physical design",
+        body: "We synthesized with Genus and placed and routed with Innovus through Berkeley's Hammer flow. The final chip meets setup and hold at 20 ns with 0.26 ns of post-route slack and no routing DRC violations, on a 3588 × 5188 µm floorplan at 14.7% density. Each SRAM read takes about 6 ns, and the critical path runs through the MEM-to-EX forwarding path into the ALU."
+      },
+      {
+        heading: "Measure, then redesign",
+        body: "The course scores designs on one figure of merit: frequency over cycles, divided by the cube root of area times power. So a feature has to save more cycles than about a third of the power it adds. A small buffer of recent data-cache lines cut cycles 1.3% but raised power 26%, which lowered FOM, so I removed it. Moving the data-cache request into decode did pay: it removed the load-use bubble and the MEM stage, cut cycles 6.3% across all 12 benchmarks (16% on sum and replace), and raised FOM from 12.36 to 13.19 at the same clock."
+      }
+    ]
+  },
+  {
+    title: "Canny on Graviton3",
+    titleItalic: "— CS 152 Lab 5",
+    when: "CS 152 · Fall 2026",
+    yap: "same pixels, 12× sooner.",
+    desc: "Optimized a 10-stage Canny edge-detection and contour pipeline in C on a 4-core AWS Graviton3, cutting kernel time from 66.2 ms to 5.5 ms (12.0×) without changing a single output bit. Every change was one experiment: profile, form a hypothesis, change one thing, check against the reference, measure.",
+    tags: ["C", "Arm NEON", "OpenMP", "APerf / perf", "AWS Graviton3"],
+    link: "",
+    ladder: {
+      caption: "Whole-pipeline speedup after each round of changes, on a 1024×1024 image (mean of 40 runs).",
+      steps: [
+        { label: "Starter code, 66.2 ms", value: 1.0 },
+        { label: "OpenMP across rows", value: 3.3 },
+        { label: "NEON blur", value: 4.86 },
+        { label: "Integer gradient test, NEON Sobel", value: 8.25 },
+        { label: "Stage fusion, faster hysteresis, 5.5 ms", value: 12.0 }
+      ]
+    },
+    sections: [
+      {
+        heading: "Where the time went",
+        body: "Blur, Sobel and gradient took about 80% of the run. Hardware counters showed the cores were already busy, with an IPC of 3 to 5 and few cache misses or mispredicts. With CPI already good and the clock fixed, the Iron Law leaves one lever: instruction count. Do less work per pixel, and process several pixels per instruction."
+      },
+      {
+        heading: "Threads and SIMD",
+        body: "The first five stages have no dependence between rows, so OpenMP splits rows across the four cores. NEON registers are 128 bits, so with 16-bit accumulators each instruction handles 8 pixels. Blur needed its border clamps moved out of the inner loop first."
+      },
+      {
+        heading: "Don't compute what you don't need",
+        body: "The gradient stage computed a double-precision atan2 just to sort each pixel into one of four direction bins. I replaced it with an exact integer test on |gx| and |gy| against tan 22.5° = √2 − 1. Because √2 is irrational, no integer input lands on a boundary, so the result matches bit for bit, and the per-pixel branches became SIMD compare-and-select masks. After this round, blur, Sobel and gradient each ran 27× to 122× faster than at the start."
+      },
+      {
+        heading: "Fusion, and Amdahl's law",
+        body: "Once the pixel stages were fast, moving whole images between them was the cost, so I fused blur through threshold into one row-pipelined pass with small per-thread ring buffers that stay in cache. Hysteresis had become the largest stage, so I rewrote its flood fill with a bounds-check-free fast path and NEON scans (1.96 ms to 0.35 ms). What remains is mostly graph tracing, which follows edges rather than rows and needs different techniques."
+      }
+    ]
+  },
+  {
+    title: "AlexNet on Trainium2",
+    titleItalic: "— CS 152 Lab 6",
+    when: "CS 152 · Fall 2026",
+    yap: "no cache. every byte is a DMA.",
+    desc: "Wrote and fused custom NKI kernels for AlexNet inference on one AWS Trainium2 NeuronCore, cutting forward-pass latency from 2.815 ms to 1.347 ms at FP32 while matching the reference outputs. Profiling showed the biggest cost was not any layer but the idle gaps between 17 kernel launches.",
+    tags: ["Python", "AWS NKI", "Neuron SDK", "Neuron Explorer", "AWS Trainium2"],
+    link: "",
+    ladder: {
+      caption: "Speedup over the starter after each change. The last step is from a profiled run; the last scored run measured 1.90×.",
+      steps: [
+        { label: "Starter, 17 kernels", value: 1.0 },
+        { label: "Fuse conv3 → conv5 and pool3", value: 1.27 },
+        { label: "Retile conv2 for the PSUM bank", value: 1.32 },
+        { label: "Fuse FC1 → FC3", value: 1.62 },
+        { label: "Fuse pool1 → conv2 → pool2", value: 1.90, shown: "1.90" },
+        { label: "Pad inside conv1 packing, 4 kernels", value: 2.09 }
+      ]
+    },
+    sections: [
+      {
+        heading: "Why it's different from a CPU",
+        body: "Trainium's on-chip SBUF is a software-managed scratchpad, not a cache. Nothing is cached or evicted for you: every byte that moves between HBM and SBUF is a DMA the kernel issues itself. Speed depends on how large and contiguous each DMA is, how many of the 128 partitions each engine uses, and how often data makes a round trip through HBM."
+      },
+      {
+        heading: "Profile first",
+        body: "A Neuron Explorer capture of the starter showed 21% of device time, 549 µs, was idle gaps at kernel boundaries, with separate padding kernels writing tensors to HBM only for the next kernel to read them straight back. Fusing the network into 4 kernels that keep every activation on chip cut idle time to 93 µs."
+      },
+      {
+        heading: "Layouts that line up",
+        body: "In the fused FC1 to FC3 kernel I swapped the matmul operands so each layer's output lands already laid out as the next layer's input, with no transposes or HBM round trips: fewer, larger DMAs and FC device time down from about 700 µs to 299 µs. For conv2, the real tile-size limit was the Tensor Engine's output width (N ≤ 512, one PSUM bank), not SBUF capacity, so I raised it from 4 to 16 rows per tile."
+      },
+      {
+        heading: "What's left",
+        body: "In the final profile, 44% of device time is conv1's patch packing, which runs on only 3 of the Vector Engine's 128 partitions because the image tile holds just the 3 colour channels. Putting channel and filter row on the partition axis would cut the work per partition by about 11×."
+      }
+    ]
+  },
+  {
+    title: "Transpose × Cache",
+    titleItalic: "— CS 152 Lab 2",
+    when: "CS 152 · Fall 2026",
+    yap: "512 misses. that's the floor.",
+    desc: "Co-designed a cache and a blocked 64×64 matrix-transpose kernel under three hardware area budgets, measured in cycle-accurate Chipyard RTL simulation. Tiling the transpose so a tile's working set fits the cache sets a column can reach cut cycles 3.4× to 5.9×, and at the largest budget every cache line was fetched exactly once.",
+    tags: ["C", "RISC-V", "Chipyard", "Verilator"],
+    link: "",
+    table: {
+      caption: "Naive versus blocked transpose at each of the three area budgets, with speedup in cycles. 512 misses is the compulsory floor for the two matrices.",
+      head: ["Cache", "Tile", "Misses", "Speedup"],
+      rows: [
+        ["2 KiB, 1-way", "8×8", "4,472 → 1,168", "3.4×"],
+        ["4 KiB, 1-way", "16×16", "4,412 → 692", "4.9×"],
+        ["8 KiB, 2-way", "16×16", "4,352 → 512", "5.9×"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Tuned versus oblivious",
+        body: "A cache-oblivious recursive transpose adapts to any cache without tuning but adds stack traffic. Hand-tuned blocking beat it by up to 1.21× in cycles, but the best tile size changed with the cache geometry, while the oblivious kernel needed no retuning."
+      }
+    ]
+  },
+  {
     title: "Autonomous Drone",
     titleItalic: "— Infineon Sponsored",
     yap: "it flies. usually.",
@@ -137,6 +286,11 @@ var PROJECTS = [
   //   link: "https://github.com/...", // or "" for no link
   //   sections: [
   //     { heading: "Section Title", body: "Detail paragraph." }
-  //   ]
+  //   ],
+  //   // optional extras:
+  //   when: "CS 152 · Fall 2026",          // small line under the card number; " · " splits lines
+  //   figures: [{ src, alt, caption, full, side }],  // full = larger copy to open; side = caption beside a tall image
+  //   ladder: { caption, steps: [{ label, value, shown }] }, // cumulative speedups; shown overrides the printed number
+  //   table: { caption, head: ["Label", "Num"], rows: [["Row", "1.0"]] }
   // }
 ];

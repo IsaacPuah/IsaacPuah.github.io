@@ -20,7 +20,7 @@ python -m http.server 8000
 Two files make up the entire site:
 
 - **`index.html`** — All markup, embedded CSS in a `<style>` tag, and inline `<script>` blocks: one renders projects by iterating over the `PROJECTS` array from `projects.js`; one drives the ring cursor (a custom ring that eases behind the pointer, native cursor hidden via JS); one powers the drag-to-steer wheel on the CalSol card.
-- **`projects.js`** — Single exported `PROJECTS` array. Each entry has `title`, `titleItalic`, `desc`, `tags`, `link`, optional `sections` (subsections with `heading` + `body`), and optional imagery: a single `image` + `imageAlt`, or an `images` array (`{ src, alt }`) rendered side by side. The CalSol entry additionally sets `steer: true` with `wheel` + `wheelAlt` to render the interactive steering wheel. This is the only file to edit when adding or updating project content.
+- **`projects.js`** — Single exported `PROJECTS` array. Each entry has `title`, `titleItalic`, `desc`, `tags`, `link`, optional `sections` (subsections with `heading` + `body`), and optional imagery: a single `image` + `imageAlt`, or an `images` array (`{ src, alt }`) rendered side by side. The CalSol entry additionally sets `steer: true` with `wheel` + `wheelAlt` to render the interactive steering wheel. Optional extras: `when` (course/date line under the card number), `figures` (captioned images; `full` links a larger copy, `side` puts a tall image beside its caption), `ladder` (cumulative speedup steps drawn as bars), and `table` (a results table with `caption`, `head`, `rows`). Sections render inside a collapsible "Read the write-up" toggle. This is the only file to edit when adding or updating project content.
 
 ## Design System
 
