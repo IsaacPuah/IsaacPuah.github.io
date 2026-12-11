@@ -50,6 +50,29 @@ var PROJECTS = [
     ]
   },
   {
+    title: "Agentic PDK Migration",
+    titleItalic: "— Berkeley Architecture Research",
+    when: "BAR · Aug 2026 –",
+    yap: "teaching an agent to read a PDK.",
+    desc: "Undergraduate researcher at Berkeley Architecture Research (Aug 2026 – present). Our team is building an agentic LLM loop that migrates a Chipyard Rocket-core SoC's physical design from the open-source SkyWater 130 nm PDK to the Cadence SKY130 PDK, without a person writing the migration.",
+    tags: ["Hammer", "Cadence Genus", "Innovus", "Tcl", "Chisel", "Chipyard", "Sky130", "LLM agents"],
+    link: "",
+    sections: [
+      {
+        heading: "The problem",
+        body: "Both PDKs target the same SkyWater 130 nm process but ship different files, so moving a design between them means reworking the whole Hammer setup: new standard cells, new tech files, power straps, and later SRAMs, I/O cells and level shifters. It's careful, tedious work that today takes a person, which makes it a good test of whether an agent can do real physical-design engineering."
+      },
+      {
+        heading: "How the loop works",
+        body: "An agent edits the Hammer configuration in a sandbox, Hammer runs one flow stage with the Cadence tools, and an evaluator with no AI in it condenses the logs and scores how far the design got: tech plugin loads, synthesis, floorplan and power straps, place-and-route, DRC, then LVS. The errors and the score go back to the agent for its next attempt. A hand-done reference migration exists, but the agent never sees it; it's only used to compare afterward."
+      },
+      {
+        heading: "My part",
+        body: "I'm scaffolding the loop on Hammer with Cadence Genus and Innovus: Tcl generation, netlist parsing, PDK edits, macro placement and power strapping. I also wrote Chisel generators that produce Verilog RTL within Chipyard."
+      }
+    ]
+  },
+  {
     title: "Canny on Graviton3",
     titleItalic: "— CS 152 Lab 5",
     when: "CS 152 · Fall 2026",
@@ -149,6 +172,29 @@ var PROJECTS = [
     ]
   },
   {
+    title: "Indico Labs",
+    titleItalic: "— Software Engineering Intern",
+    when: "London · Summer 2026",
+    yap: "slides that build themselves.",
+    desc: "Software engineering intern at Indico Labs in London (Jun – Aug 2026), through Berkeley's Global Internship Program. I worked on SlideGenPlugIn, an AI-native PowerPoint add-in, adding LLM-agent features built on a RAG pipeline and a custom DSL that maps survey data onto slides.",
+    tags: ["Python", "RAG", "FAISS", "sentence-transformers", "pandas", "LLM agents"],
+    link: "",
+    sections: [
+      {
+        heading: "Better retrieval",
+        body: "The agent translates plain-English requests into the company's in-house query language. I redesigned retrieval in the production RAG pipeline, scaling retrieval depth to how complex the query is and adding a FAISS similarity threshold, which improved accuracy on the hardest evaluation set by 67% (relative)."
+      },
+      {
+        heading: "No more timeouts",
+        body: "Users were hitting agent timeouts. Profiling the request hot path showed every request deserialized every uploaded table again, so I added a process-level DataFrame cache, which eliminated the user-facing timeouts."
+      },
+      {
+        heading: "Grading what the model actually does",
+        body: "Outputs were scored by string similarity, which rewards queries that look right but run wrong. I replaced it with a four-stage ladder built on the production DSL engine: does the output parse, is its parse tree equivalent, does it produce the right output shape, and does it match exactly when executed."
+      }
+    ]
+  },
+  {
     title: "Autonomous Drone",
     titleItalic: "— Infineon Sponsored",
     yap: "it flies. usually.",
@@ -194,9 +240,9 @@ var PROJECTS = [
   },
   {
     title: "Lawrence Berkeley Lab",
-    titleItalic: "— Research Intern",
+    titleItalic: "— Undergraduate Researcher",
     yap: "microbes have opinions too",
-    desc: "Research Intern at LBNL's Environmental Genomics & Systems Biology division (Feb 2026 – Present). Building a natural language-to-graph query interface for KG-Microbe, a large-scale knowledge graph integrating microbial genomics, taxonomy, and trait data across DOE KBase and NIH Bridge2AI platforms.",
+    desc: "Undergraduate researcher in LBNL's Environmental Genomics & Systems Biology division (Mar 2026 – present). Building a natural-language-to-SQL query interface over DuckDB for KG-Microbe, a large-scale knowledge graph integrating microbial genomics, taxonomy, and trait data across DOE KBase and NIH Bridge2AI platforms.",
     tags: ["Python", "DuckDB", "Google Gemini", "NL-to-SQL", "Graph Queries"],
     image: "",
     imageAlt: "",
@@ -236,7 +282,7 @@ var PROJECTS = [
     title: "CalSol Solar Racing",
     titleItalic: "— Excalibur Firmware",
     yap: "the steering wheel talks to everything",
-    desc: "Electrical team member on UC Berkeley's Cal Sol Solar Racing Team, developing embedded firmware and PCB hardware for Excalibur, the team's solar car. Responsible for the steering wheel electronics and the multi-protocol vehicle communication layer.",
+    desc: "Electrical team member on UC Berkeley's Cal Sol Solar Racing Team (Sep 2025 – Jun 2026), building embedded firmware and PCB hardware for Excalibur, the team's solar car. I was responsible for the steering wheel electronics and the multi-protocol vehicle communication layer.",
     tags: ["C/C++", "ESP32", "CAN Bus", "I2C", "KiCad", "PlatformIO"],
     image: "",
     imageAlt: "",
