@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop tiling simulators</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Embedded in the portfolio's Lab 2 card. Same tokens as the portfolio: paper and ink,
+   EB Garamond for reading, JetBrains Mono for controls. Red only marks the current access. */
+:root{color-scheme:light;--bg:#f6f5f1;--ink:#141414;--grey:#7a7a75;--rule:rgba(20,20,20,.15);--red:#c8102e;--cold:#e6e4dc;--hot:#141414;--gone:#efc3ca;--panel:#ecebe4;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;padding:3px;background:var(--bg);color:var(--ink);font:17px/1.55 "EB Garamond",Georgia,serif;overflow-x:clip;font-variant-numeric:lining-nums tabular-nums}
+h2{font-size:21px;line-height:1.2;font-weight:500;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+code{font-family:var(--mono);font-size:.8em}
+.sub{color:var(--grey);font-style:italic}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 18px}
+nav a{min-height:40px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+canvas{width:100%;max-width:420px;height:auto;display:block;image-rendering:pixelated;border:1px solid var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+label{display:flex;flex-direction:column;font:11px/1.3 var(--mono);letter-spacing:.04em;color:var(--grey);gap:4px}
+label.chk{flex-direction:row;align-items:center;gap:8px;min-height:40px;color:var(--ink);font-size:12px}
+select,button{font:12px var(--mono);min-height:40px;padding:0 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:0}
+button{font-weight:500;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+input[type=range]{width:130px;accent-color:var(--ink);min-height:40px}
+.status{font-size:17px;min-height:2.2em;border-top:1px solid var(--ink);padding-top:8px;margin-top:8px}
+.status b{color:var(--red);font-weight:500}
+.keyrow{display:flex;flex-wrap:wrap;gap:14px;font-size:15px;margin:8px 0;color:var(--grey)}
+.sw{display:inline-block;width:13px;height:13px;vertical-align:-1px;margin-right:5px;border:1px solid var(--rule)}
+.sets{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:3px;font:12px var(--mono)}
+.sets div{padding:6px 4px;text-align:center;background:var(--panel)}
+.sets .h{background:none;color:var(--grey);font-size:11px}
+.sets .w.new{background:var(--red);color:#fff}
+.sets .w.full{background:var(--hot);color:var(--bg)}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--rule);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+.note{font-size:15px;color:var(--grey)}
+.tries{margin:10px 0 0;padding-left:20px}
+.tries li{margin-bottom:6px;max-width:70ch}
+.tries b{font-weight:500}
+/* sliding window */
+.strip{display:grid;gap:2px;margin:4px 0}
+.cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font:clamp(8px,1.4vw,11px) var(--mono);background:var(--cold);color:var(--ink);position:relative}
+.cell.in{background:var(--hot);color:var(--bg)}
+.cell.cur{outline:2px solid var(--red);outline-offset:-2px;z-index:1}
+.cell.tile::after{content:"";position:absolute;left:10%;right:10%;bottom:2px;height:3px;background:var(--red)}
+.cell.blank{background:none}
+.rowlab{font-size:15px;color:var(--grey);margin-top:10px}
+.scroll{overflow-x:auto}
+.ispace{border-collapse:collapse;font:11px var(--mono)}
+.ispace td,.ispace th{border:1px solid var(--rule);padding:0;width:26px;height:24px;text-align:center}
+.ispace th{color:var(--grey);font-weight:400}
+.ispace td.v{background:var(--cold)}
+.ispace td.c{background:var(--red);color:#fff}
+.ispace td.edge{border-left:2px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:14px;margin:10px 0}
+.stats div span{display:block;font:11px var(--mono);letter-spacing:.04em;color:var(--grey)}
+.stats div b{font-size:30px;font-weight:500}
+h2.more{margin-top:22px}
+details.tryit{margin-top:18px;border-top:1px solid var(--rule);padding-top:10px}
+details.tryit summary{cursor:pointer;font-style:italic;font-size:17px}
+details.tryit[open] summary{margin-bottom:4px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav>
+<a href="#matrix-sum" id="t1">Matrix sum, 4-way cache</a>
+<a href="#cross-correlation" id="t2">Cross-correlation window</a>
+</nav>
+
+<section id="matrix-sum"><div class="grid">
+<div>
+<h2>Summing a 128 × 128 matrix of longs</h2>
+<p class="sub">Each pixel is one element <code>m[i][j]</code>; rows run down, columns across. Each 8-element strip is one 64 B line.</p>
+<canvas id="mc" width="512" height="512" aria-label="Matrix access map"></canvas>
+<div class="keyrow"><span><i class="sw" style="background:var(--cold)"></i>never touched</span><span><i class="sw" style="background:var(--hot)"></i>line in cache</span><span><i class="sw" style="background:var(--gone)"></i>touched, now evicted</span><span><i class="sw" style="background:var(--red)"></i>current access</span></div>
+</div>
+<div>
+<div class="ctl">
+<label>Program<select id="prog"><option value="A">A: row by row</option><option value="B">B: column by column</option><option value="T" selected>Tiled B</option></select></label>
+<label>Tile height<select id="th"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label>
+<label>Order inside tile<select id="tord"><option value="col">down columns (j, then i)</option><option value="row">along rows (i, then j)</option></select></label>
+</div>
+<div class="ctl">
+<button class="go" id="play">Play</button>
+<button id="step">Step</button>
+<button id="end">Run to end</button>
+<button id="reset">Reset</button>
+<label>Speed<input type="range" id="spd" min="0" max="7" value="2"></label>
+</div>
+<div class="status" id="ms">Ready.</div>
+<p class="note">2 KiB, 4-way, 64 B lines: 32 lines in 8 sets, LRU. The matrix starts at address 0, so a 1024 B row is 16 lines and every row's line for the same column block lands in the same set.</p>
+<div class="sets" id="sets"></div>
+<p class="note">Each way shows row:block of the line it holds, LRU on the left, newest in red.</p>
+<label class="chk"><input type="checkbox" id="show"> Show miss totals</label>
+<div id="tot" hidden>
+<div class="stats"><div><span>Accesses</span><b id="nAcc">0</b></div><div><span>Misses</span><b id="nMiss">0</b></div></div>
+<table><thead><tr><th>Miss type</th><th>Count</th></tr></thead><tbody id="mt"></tbody></table>
+<p class="note">First touch is compulsory; a miss that a 32-line fully associative LRU cache would also take is capacity; the rest are conflict.</p>
+</div>
+</div>
+<div style="grid-column:1/-1">
+<details class="tryit"><summary>What to try</summary>
+<ol class="tries">
+<li><b>Program A.</b> Each line is fetched, used 8 times in a row, and never needed again. The reuse distance is 0.</li>
+<li><b>Program B.</b> Watch the sets while it walks down column 0: every row's first line goes to set 0. By the time <code>m[0][1]</code> comes back, row 0's line has been evicted.</li>
+<li><b>Tiled B, height 4, then 8.</b> At 4 each line is fetched once. At 8 the misses come back, because 8 lines are fighting for one 4-way set. With totals on, those show up as conflict misses.</li>
+<li><b>Tiled B, height 8, along rows.</b> The misses vanish again, but only because that order is Program A inside each tile: loop interchange in disguise.</li>
+</ol></details>
+</div>
+</div></section>
+
+<section id="cross-correlation" hidden>
+<h2>Cross-correlation: <code>C[i] += A[i+j] * B[j]</code></h2>
+<p class="sub">B slides along A, one cell right per output. Each cache entry here holds one element, so you see temporal reuse only; <code>C[i]</code> is assumed to stay in a register.</p>
+<div class="ctl">
+<label>Loop order<select id="xo"><option value="naive">Naive: i, then j</option><option value="tiled" selected>Tiled: j-tile, then i, then k</option></select></label>
+<label>tile_B<select id="xt"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>8</option></select></label>
+<label>Cache entries<select id="xc"><option>8</option><option selected>12</option><option>16</option><option>24</option></select></label>
+<label>size_B<select id="xb"><option>8</option><option selected>16</option></select></label>
+</div>
+<div class="ctl">
+<button class="go" id="xplay">Play</button>
+<button id="xstep">Step</button>
+<button id="xend">Run to end</button>
+<button id="xreset">Reset</button>
+<label>Speed<input type="range" id="xspd" min="0" max="5" value="2"></label>
+</div>
+<div class="status" id="xs">Ready.</div>
+<div class="keyrow"><span><i class="sw" style="background:var(--hot)"></i>in cache</span><span><i class="sw" style="background:var(--cold)"></i>not in cache</span><span><i class="sw" style="background:var(--red)"></i>current pair</span><span>red underline: the B tile in use</span></div>
+<div class="rowlab">A (size_A = 32)</div>
+<div class="strip" id="xa"></div>
+<div class="rowlab" id="xbl">B, shifted right by i</div>
+<div class="strip" id="xbs"></div>
+<div class="stats"><div><span>A misses</span><b id="xam">0</b></div><div><span>B misses</span><b id="xbm">0</b></div><div><span>Hits</span><b id="xh">0</b></div><div><span>Accesses</span><b id="xn">0</b></div></div>
+<h2 class="more">The iteration space</h2>
+<p class="sub">Rows are outputs <code>C[i]</code>, columns are <code>j</code>, and each cell is the A index <code>i + j</code>. Thick lines mark tile boundaries. Shaded cells are done; naive sweeps across each row, tiled finishes one column block for every output first.</p>
+<div class="scroll"><table class="ispace" id="xi"></table></div>
+<details class="tryit"><summary>What to try</summary>
+<ol class="tries">
+<li><b>Naive, 12 entries.</b> Watch <code>B[0]</code>. It is used once per output, but between uses the loop touches all of B and as much of A. That reuse distance is about 2 · size_B, more than 12, so nearly everything misses.</li>
+<li><b>Tiled, tile_B = 4, 12 entries.</b> The working set is 4 B elements plus a window of about 4 to 5 A elements, and each new output adds just one new A element. After the first pass over a tile, almost everything hits.</li>
+<li><b>Tiled, tile_B = 8, 12 entries.</b> Predict first: does 8 of B plus the 8-wide A window fit in 12? The tile has to be small enough that the B tile and its A window fit together.</li>
+<li><b>tile_B = 5 or 6.</b> The last tile is partial, which is what a cleanup loop handles.</li>
+</ol></details>
+</section>
+
+<script id="core">
+// Pure simulation code (no DOM)
+function lru(cap){const m=new Map();return{has:k=>m.has(k),touch(k){let hit=m.has(k),ev=null;if(hit)m.delete(k);else if(m.size>=cap){ev=m.keys().next().value;m.delete(ev)}m.set(k,1);return{hit,ev}},keys:()=>[...m.keys()]}}
+function matOrder(p,h,ord){const N=128,o=[];
+ if(p==='A'){for(let i=0;i<N;i++)for(let j=0;j<N;j++)o.push(i*N+j)}
+ else if(p==='B'){for(let j=0;j<N;j++)for(let i=0;i<N;i++)o.push(i*N+j)}
+ else{for(let ii=0;ii<N;ii+=h)for(let jj=0;jj<N;jj+=8){if(ord==='row'){for(let i=ii;i<ii+h;i++)for(let j=jj;j<jj+8;j++)o.push(i*N+j)}else{for(let j=jj;j<jj+8;j++)for(let i=ii;i<ii+h;i++)o.push(i*N+j)}}}
+ return o}
+function matSim(){const sets=Array.from({length:8},()=>lru(4)),fa=lru(32),seen=new Uint8Array(2048),st=new Uint8Array(2048);
+ const c={hit:0,comp:0,cap:0,conf:0};
+ return{c,sets,st,access(e){const line=e>>3,s=line%8;const f=fa.touch(line);const r=sets[s].touch(line);
+  if(r.ev!==null)st[r.ev]=2;st[line]=1;let kind;
+  if(r.hit){c.hit++;kind='hit'}else if(!seen[line]){c.comp++;kind='compulsory'}else if(!f.hit){c.cap++;kind='capacity'}else{c.conf++;kind='conflict'}
+  seen[line]=1;return{line,set:s,kind}}}}
+function xOrder(mode,t,nB,nA){const nOut=nA-nB+1,o=[];
+ if(mode==='naive'){for(let i=0;i<nOut;i++)for(let j=0;j<nB;j++)o.push([i,j,0])}
+ else{for(let jj=0;jj<nB;jj+=t)for(let i=0;i<nOut;i++)for(let j=jj;j<Math.min(jj+t,nB);j++)o.push([i,j,jj])}
+ return o}
+function xSim(cap){const c=lru(cap),n={am:0,bm:0,h:0};return{n,c,access(i,j){const a=c.touch('A'+(i+j)),b=c.touch('B'+j);a.hit?n.h++:n.am++;b.hit?n.h++:n.bm++;return{a:a.hit,b:b.hit}}}}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const speeds=[1,4,16,64,256,1024,4096,16384];
+/* tabs: switch views without touching the parent page's address */
+let view='matrix-sum';
+function route(){const h=view;
+ $('matrix-sum').hidden=h!=='matrix-sum';$('cross-correlation').hidden=h!=='cross-correlation';
+ $('t1').toggleAttribute('aria-current',h==='matrix-sum');$('t2').toggleAttribute('aria-current',h==='cross-correlation');
+ if($('t1').hasAttribute('aria-current'))$('t1').setAttribute('aria-current','page');if($('t2').hasAttribute('aria-current'))$('t2').setAttribute('aria-current','page');
+ if(h==='matrix-sum')draw();else xdraw()}
+[['t1','matrix-sum'],['t2','cross-correlation']].forEach(([id,v])=>$(id).addEventListener('click',e=>{e.preventDefault();view=v;route()}));
+
+/* ---------- matrix sum ---------- */
+let order,sim,pos,last,playing=false,acc=0,lt=0;
+const cv=$('mc'),cx=cv.getContext('2d');
+function css(v){const d=document.createElement('i');d.style.color=v;document.body.appendChild(d);const c=getComputedStyle(d).color;d.remove();return c}
+let pal;
+function mreset(){playing=false;$('play').textContent='Play';
+ const p=$('prog').value;$('th').disabled=$('tord').disabled=p!=='T';
+ order=matOrder(p,+$('th').value,$('tord').value);sim=matSim();pos=0;last=null;$('ms').textContent='Ready: '+order.length.toLocaleString()+' accesses queued.';draw()}
+function mstep(k){let r;for(let n=0;n<k&&pos<order.length;n++){const e=order[pos++];r=sim.access(e);r.e=e}if(r)last=r;
+ if(pos>=order.length){playing=false;$('play').textContent='Play'}}
+function draw(){if(!sim)return;pal={cold:css('var(--cold)'),hot:css('var(--hot)'),gone:css('var(--gone)'),red:css('var(--red)'),bg:css('var(--bg)')};
+ const s=4;cx.fillStyle=pal.bg;cx.fillRect(0,0,512,512);
+ for(let l=0;l<2048;l++){const r=l>>4,b=l&15;cx.fillStyle=[pal.cold,pal.hot,pal.gone][sim.st[l]];cx.fillRect(b*32,r*s,32,s);}
+ cx.fillStyle=pal.bg;for(let b=1;b<16;b++)cx.fillRect(b*32-1,0,1,512);
+ if(last){const i=last.e>>7,j=last.e&127;cx.fillStyle=pal.red;cx.fillRect(j*s-2,i*s-2,s+4,s+4)}
+ // sets
+ let h='<div class="h"></div><div class="h">LRU</div><div class="h"></div><div class="h"></div><div class="h">MRU</div>';
+ sim.sets.forEach((st,i)=>{const k=st.keys();h+='<div class="h">set '+i+'</div>';for(let w=0;w<4;w++){const l=k[w];const isNew=last&&l===last.line;h+='<div class="w'+(l===undefined?'':isNew?' new':' full')+'">'+(l===undefined?'·':(l>>4)+':'+(l&15))+'</div>'}});
+ $('sets').innerHTML=h;
+ if(last){const i=last.e>>7,j=last.e&127;$('ms').innerHTML='Access '+pos.toLocaleString()+' of '+order.length.toLocaleString()+': <code>m['+i+']['+j+']</code> → line '+(last.line>>4)+':'+(last.line&15)+', set '+last.set+', '+(last.kind==='hit'?'hit':'<b>'+last.kind+' miss</b>')}
+ const c=sim.c,m=c.comp+c.cap+c.conf;$('nAcc').textContent=pos.toLocaleString();$('nMiss').textContent=m.toLocaleString();
+ $('mt').innerHTML=[['Compulsory',c.comp],['Capacity',c.cap],['Conflict',c.conf],['Hits',c.hit]].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1].toLocaleString()+'</td></tr>').join('')}
+function loop(t){if(!playing)return;const dt=lt?(t-lt)/1000:0;lt=t;acc+=dt*speeds[+$('spd').value];const k=Math.floor(acc);if(k>0){acc-=k;mstep(k);draw()}requestAnimationFrame(loop)}
+$('play').onclick=()=>{if(pos>=order.length)mreset();playing=!playing;$('play').textContent=playing?'Pause':'Play';lt=0;acc=1;if(playing)requestAnimationFrame(loop)};
+$('step').onclick=()=>{playing=false;$('play').textContent='Play';mstep(1);draw()};
+$('end').onclick=()=>{playing=false;mstep(order.length);draw()};
+$('reset').onclick=mreset;['prog','th','tord'].forEach(i=>$(i).onchange=mreset);
+$('show').onchange=()=>{$('tot').hidden=!$('show').checked};
+
+/* ---------- cross-correlation ---------- */
+const NA=32;let xo,xs,xp,xl,xplaying=false,xacc=0,xlt=0;const xspeeds=[1,2,4,10,30,120];
+function xreset(){xplaying=false;$('xplay').textContent='Play';$('xt').disabled=$('xo').value!=='tiled';
+ xo=xOrder($('xo').value,+$('xt').value,+$('xb').value,NA);xs=xSim(+$('xc').value);xp=0;xl=null;$('xs').textContent='Ready: '+xo.length+' (A, B) pairs queued.';xdraw()}
+function xstep(k){for(let n=0;n<k&&xp<xo.length;n++){const [i,j,jj]=xo[xp++];const r=xs.access(i,j);xl={i,j,jj,r}}if(xp>=xo.length){xplaying=false;$('xplay').textContent='Play'}}
+function xdraw(){if(!xs)return;const nB=+$('xb').value,nOut=NA-nB+1,t=$('xo').value==='tiled'?+$('xt').value:nB;
+ const gc='repeat('+NA+',minmax(0,1fr))';$('xa').style.gridTemplateColumns=gc;$('xbs').style.gridTemplateColumns=gc;
+ const i0=xl?xl.i:0,jj=xl?xl.jj:0;
+ let a='';for(let k=0;k<NA;k++){a+='<div class="cell'+(xs.c.has('A'+k)?' in':'')+(xl&&k===xl.i+xl.j?' cur':'')+'">'+k+'</div>'}$('xa').innerHTML=a;
+ let b='';for(let k=0;k<NA;k++){const j=k-i0;if(j<0||j>=nB){b+='<div class="cell blank"></div>';continue}
+  const inTile=$('xo').value==='tiled'&&j>=jj&&j<jj+t;b+='<div class="cell'+(xs.c.has('B'+j)?' in':'')+(xl&&j===xl.j?' cur':'')+(inTile?' tile':'')+'">'+j+'</div>'}$('xbs').innerHTML=b;
+ $('xbl').textContent='B, shifted right by i = '+i0+' (computing C['+i0+'])';
+ $('xam').textContent=xs.n.am;$('xbm').textContent=xs.n.bm;$('xh').textContent=xs.n.h;$('xn').textContent=2*xp;
+ if(xl)$('xs').innerHTML='Pair '+xp+' of '+xo.length+': C['+xl.i+'] += A['+(xl.i+xl.j)+'] × B['+xl.j+'] → A '+(xl.r.a?'hit':'<b>miss</b>')+', B '+(xl.r.b?'hit':'<b>miss</b>');
+ // iteration space
+ const done=new Set();for(let n=0;n<xp;n++){done.add(xo[n][0]*100+xo[n][1])}
+ let h='<tr><th>i \\ j</th>';for(let j=0;j<nB;j++)h+='<th>'+j+'</th>';h+='</tr>';
+ for(let i=0;i<nOut;i++){h+='<tr><th>C['+i+']</th>';for(let j=0;j<nB;j++){const cur=xl&&xl.i===i&&xl.j===j;h+='<td class="'+(cur?'c':done.has(i*100+j)?'v':'')+(j%t===0&&j?' edge':'')+'">'+(i+j)+'</td>'}h+='</tr>'}
+ $('xi').innerHTML=h}
+function xloop(t){if(!xplaying)return;const dt=xlt?(t-xlt)/1000:0;xlt=t;xacc+=dt*xspeeds[+$('xspd').value];const k=Math.floor(xacc);if(k>0){xacc-=k;xstep(k);xdraw()}requestAnimationFrame(xloop)}
+$('xplay').onclick=()=>{if(xp>=xo.length)xreset();xplaying=!xplaying;$('xplay').textContent=xplaying?'Pause':'Play';xlt=0;xacc=1;if(xplaying)requestAnimationFrame(xloop)};
+$('xstep').onclick=()=>{xplaying=false;$('xplay').textContent='Play';xstep(1);xdraw()};
+$('xend').onclick=()=>{xplaying=false;xstep(xo.length);xdraw()};
+$('xreset').onclick=xreset;['xo','xt','xc','xb'].forEach(i=>$(i).onchange=xreset);
+
+if(document.fonts)document.fonts.ready.then(()=>{});
+mreset();xreset();route();
+}
+</script>
+</body>
+</html>

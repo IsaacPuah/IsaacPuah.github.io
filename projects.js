@@ -164,6 +164,12 @@ var PROJECTS = [
         ["8 KiB, 2-way", "16×16", "4,352 → 512", "5.9×"]
       ]
     },
+    widget: {
+      src: "widgets/loop-tiling.html",
+      title: "Interactive loop tiling and cache simulator",
+      label: "Try the cache simulator",
+      caption: "An interactive version of the same idea: a 128 × 128 matrix sum through a 2 KiB 4-way cache. Step it row by row, column by column or tiled, and watch each miss get classified as compulsory, capacity or conflict. The second tab does the same for a sliding cross-correlation window."
+    },
     sections: [
       {
         heading: "Tuned versus oblivious",
@@ -337,6 +343,7 @@ var PROJECTS = [
   //   when: "CS 152 · Fall 2026",          // small line under the card number; " · " splits lines
   //   figures: [{ src, alt, caption, full, side }],  // full = larger copy to open; side = caption beside a tall image
   //   ladder: { caption, steps: [{ label, value, shown }] }, // cumulative speedups; shown overrides the printed number
-  //   table: { caption, head: ["Label", "Num"], rows: [["Row", "1.0"]] }
+  //   table: { caption, head: ["Label", "Num"], rows: [["Row", "1.0"]] },
+  //   widget: { src, title, label, caption } // an interactive page from widgets/, framed in the card behind a toggle
   // }
 ];
