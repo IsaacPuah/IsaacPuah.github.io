@@ -1,6 +1,7 @@
 var PROJECTS = [
   {
     title: "RISC-V CPU, RTL to Layout",
+    accent: "#44AA99",   // Tol muted teal
     titleItalic: "— EECS 151 ASIC",
     when: "EECS 151 · Fall 2026",
     yap: "0.26 ns of slack. plenty.",
@@ -22,6 +23,7 @@ var PROJECTS = [
       }
     ],
     table: {
+      highlight: 2,
       caption: "Each design at the same 20 ns clock. Cycles and power are geometric means over the 12 benchmarks; a higher figure of merit is better.",
       head: ["Design", "Cycles", "Power (mW)", "FOM"],
       rows: [
@@ -74,6 +76,7 @@ var PROJECTS = [
   },
   {
     title: "Canny on Graviton3",
+    accent: "#332288",   // Tol muted indigo
     titleItalic: "— CS 152 Lab 5",
     when: "CS 152 · Fall 2026",
     yap: "same pixels, 12× sooner.",
@@ -111,6 +114,7 @@ var PROJECTS = [
   },
   {
     title: "AlexNet on Trainium2",
+    accent: "#882255",   // Tol muted wine
     titleItalic: "— CS 152 Lab 6",
     when: "CS 152 · Fall 2026",
     yap: "no cache. every byte is a DMA.",
@@ -149,6 +153,7 @@ var PROJECTS = [
   },
   {
     title: "Transpose × Cache",
+    accent: "#CC6677",   // Tol muted rose
     titleItalic: "— CS 152 Lab 2",
     when: "CS 152 · Fall 2026",
     yap: "512 misses. that's the floor.",
@@ -156,6 +161,7 @@ var PROJECTS = [
     tags: ["C", "RISC-V", "Chipyard", "Verilator"],
     link: "",
     table: {
+      highlight: 2,
       caption: "Naive versus blocked transpose at each of the three area budgets, with speedup in cycles. 512 misses is the compulsory floor for the two matrices.",
       head: ["Cache", "Tile", "Misses", "Speedup"],
       rows: [
@@ -345,5 +351,7 @@ var PROJECTS = [
   //   ladder: { caption, steps: [{ label, value, shown }] }, // cumulative speedups; shown overrides the printed number
   //   table: { caption, head: ["Label", "Num"], rows: [["Row", "1.0"]] },
   //   widget: { src, title, label, caption } // an interactive page from widgets/, framed in the card behind a toggle
+  //   accent: "#44AA99",                    // colours this card's ladder and table (Paul Tol's muted scheme)
+  //   (table.highlight: row index to mark as the best result)
   // }
 ];

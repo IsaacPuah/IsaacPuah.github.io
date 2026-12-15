@@ -355,6 +355,10 @@
     .widget figcaption { margin: 0 0 12px; font-style: italic; font-size: 15.5px; line-height: 1.45; color: var(--ink-mute); }
     .widget figcaption a { color: inherit; }
 
+    /* ——— Per-card accent (Paul Tol's muted scheme): the top rule of a ladder or table ——— */
+    .ladder.accented li:first-child { border-top: 2px solid var(--accent-rule); }
+    .results.accented thead th { border-bottom: 2px solid var(--accent-rule); }
+
     /* ——— Collapsible write-up ——— */
     .writeup { margin-top: 24px; max-width: 640px; }
     .writeup summary {
@@ -611,6 +615,20 @@
     (function () {
       var list = document.getElementById('project-list');
       if (list && typeof PROJECTS !== 'undefined') {
+        // colour helpers for a card's accent (Paul Tol's muted scheme, set per project)
+        function mix(a, b, t) {
+          var x = [1, 3, 5].map(function (k) { return parseInt(a.substr(k, 2), 16); });
+          var y = [1, 3, 5].map(function (k) { return parseInt(b.substr(k, 2), 16); });
+          return '#' + x.map(function (v, k) { return ('0' + Math.round(v + (y[k] - v) * t).toString(16)).slice(-2); }).join('');
+        }
+        var PAPER = '#f6f5f1', INK = '#141414';
+        // a readable text shade of the accent: darken light hues until they hold up on paper
+        function textShade(c) {
+          var rgb = [1, 3, 5].map(function (k) { return parseInt(c.substr(k, 2), 16) / 255; });
+          var lum = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+          return lum > 0.2 ? mix(c, INK, 0.38) : c;
+        }
+
         PROJECTS.forEach(function (p, i) {
           var index = 'W—' + String(i + 1).padStart(2, '0');
 
@@ -657,14 +675,17 @@
           var ladderHtml = '';
           if (p.ladder && p.ladder.steps && p.ladder.steps.length) {
             var top = Math.max.apply(null, p.ladder.steps.map(function (s) { return s.value; }));
-            ladderHtml = '<figure class="fig"><ol class="ladder">' +
-              p.ladder.steps.map(function (s) {
+            ladderHtml = '<figure class="fig"><ol class="ladder' + (p.accent ? ' accented' : '') + '"' + (p.accent ? ' style="--accent-rule:' + p.accent + '"' : '') + '>' +
+              p.ladder.steps.map(function (s, si) {
                 var pct = (s.value / top * 100).toFixed(1);
+                var n = p.ladder.steps.length, last = si === n - 1;
+                var barCol = p.accent ? mix(PAPER, p.accent, 0.25 + 0.75 * si / Math.max(1, n - 1)) : '';
+                var valCol = p.accent && last ? textShade(p.accent) : '';
                 var val = (s.shown || (Number.isInteger(s.value) ? s.value.toFixed(1) : String(s.value))) + '×';
                 return '<li>' +
                   '<span class="ladder-label">' + s.label + '</span>' +
-                  '<span class="ladder-bar" aria-hidden="true"><span style="width:' + pct + '%"></span></span>' +
-                  '<span class="ladder-val">' + val + '</span>' +
+                  '<span class="ladder-bar" aria-hidden="true"><span style="width:' + pct + '%' + (barCol ? ';background:' + barCol : '') + '"></span></span>' +
+                  '<span class="ladder-val"' + (valCol ? ' style="color:' + valCol + '"' : '') + '>' + val + '</span>' +
                 '</li>';
               }).join('') +
             '</ol>' +
@@ -686,14 +707,19 @@
           }
 
           // results table: first column is a label, the rest right-aligned numbers
+          var accentRule = p.accent ? ' style="--accent-rule:' + p.accent + '"' : '';
           var tableHtml = '';
           if (p.table && p.table.rows && p.table.rows.length) {
-            tableHtml = '<div class="results-wrap"><table class="results">' +
+            tableHtml = '<div class="results-wrap"><table class="results' + (p.accent ? ' accented' : '') + '"' + accentRule + '>' +
               (p.table.caption ? '<caption>' + p.table.caption + '</caption>' : '') +
               '<thead><tr>' + p.table.head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead>' +
-              '<tbody>' + p.table.rows.map(function (r) {
-                return '<tr>' + r.map(function (c, ci) {
-                  return ci === 0 ? '<th scope="row" style="font-weight:400">' + c + '</th>' : '<td>' + c + '</td>';
+              '<tbody>' + p.table.rows.map(function (r, ri) {
+                var hi = p.accent && p.table.highlight === ri;
+                var rowStyle = hi ? ' class="hi" style="background:' + mix(PAPER, p.accent, 0.13) + '"' : '';
+                return '<tr' + rowStyle + '>' + r.map(function (c, ci) {
+                  if (ci === 0) return '<th scope="row" style="font-weight:400">' + c + '</th>';
+                  var last = ci === r.length - 1;
+                  return '<td' + (hi && last ? ' style="color:' + textShade(p.accent) + ';font-weight:500"' : '') + '>' + c + '</td>';
                 }).join('') + '</tr>';
               }).join('') + '</tbody>' +
             '</table></div>';
