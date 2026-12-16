@@ -47,12 +47,14 @@ var PROJECTS = [
       },
       {
         heading: "Measure, then redesign",
+        process: true,
         body: "The course scores designs on one figure of merit: frequency over cycles, divided by the cube root of area times power. So a feature has to save more cycles than about a third of the power it adds. A small buffer of recent data-cache lines cut cycles 1.3% but raised power 26%, which lowered FOM, so I removed it. Moving the data-cache request into decode did pay: it removed the load-use bubble and the MEM stage, cut cycles 6.3% across all 12 benchmarks (16% on sum and replace), and raised FOM from 12.36 to 13.19 at the same clock."
       }
     ]
   },
   {
     title: "Agentic PDK Migration",
+    kind: "research",
     titleItalic: "— Berkeley Architecture Research",
     when: "BAR · Aug 2026 –",
     yap: "teaching an agent to read a PDK.",
@@ -96,6 +98,7 @@ var PROJECTS = [
     sections: [
       {
         heading: "Where the time went",
+        process: true,
         body: "Blur, Sobel and gradient took about 80% of the run. Hardware counters showed the cores were already busy, with an IPC of 3 to 5 and few cache misses or mispredicts. With CPI already good and the clock fixed, the Iron Law leaves one lever: instruction count. Do less work per pixel, and process several pixels per instruction."
       },
       {
@@ -139,6 +142,7 @@ var PROJECTS = [
       },
       {
         heading: "Profile first",
+        process: true,
         body: "A Neuron Explorer capture of the starter showed 21% of device time, 549 µs, was idle gaps at kernel boundaries, with separate padding kernels writing tensors to HBM only for the next kernel to read them straight back. Fusing the network into 4 kernels that keep every activation on chip cut idle time to 93 µs."
       },
       {
@@ -198,6 +202,7 @@ var PROJECTS = [
       },
       {
         heading: "No more timeouts",
+        process: true,
         body: "Users were hitting agent timeouts. Profiling the request hot path showed every request deserialized every uploaded table again, so I added a process-level DataFrame cache, which eliminated the user-facing timeouts."
       },
       {
@@ -252,7 +257,9 @@ var PROJECTS = [
   },
   {
     title: "Lawrence Berkeley Lab",
+    kind: "research",
     titleItalic: "— Undergraduate Researcher",
+    when: "LBNL · Mar 2026 –",
     yap: "microbes have opinions too",
     desc: "Undergraduate researcher in LBNL's Environmental Genomics & Systems Biology division (Mar 2026 – present). Building a natural-language-to-SQL query interface over DuckDB for KG-Microbe, a large-scale knowledge graph integrating microbial genomics, taxonomy, and trait data across DOE KBase and NIH Bridge2AI platforms.",
     tags: ["Python", "DuckDB", "Google Gemini", "NL-to-SQL", "Graph Queries"],
@@ -343,9 +350,10 @@ var PROJECTS = [
   //   imageAlt: "Image description",
   //   link: "https://github.com/...", // or "" for no link
   //   sections: [
-  //     { heading: "Section Title", body: "Detail paragraph." }
+  //     { heading: "Section Title", body: "Detail paragraph." }  // process: true shows it outside the fold
   //   ],
   //   // optional extras:
+  //   kind: "research",                    // lists it under Research instead of Projects
   //   when: "CS 152 · Fall 2026",          // small line under the card number; " · " splits lines
   //   figures: [{ src, alt, caption, full, side }],  // full = larger copy to open; side = caption beside a tall image
   //   ladder: { caption, steps: [{ label, value, shown }] }, // cumulative speedups; shown overrides the printed number
